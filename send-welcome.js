@@ -1,49 +1,55 @@
 const { Resend } = require('resend');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 module.exports = async function handler(req, res) {
+    // 1. Enable CORS
+    res.setHeader('Access-Control-Allow-Credentials', true);
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+    if (req.method === 'OPTIONS') {
+        return res.status(200).end();
+    }
 
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
+    // 2. Check API Key
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+        return res.status(500).json({ 
+            success: false, 
+            error: "CRITICAL: RESEND_API_KEY is missing in Vercel Environment Variables." 
+        });
+    }
+
+    const resend = new Resend(apiKey);
     const { email, shopName, systemId, dashboardLink } = req.body;
 
-    if (!email || !systemId || !shopName) {
-        return res.status(400).json({ error: 'Missing required fields' });
+    if (!email || !systemId) {
+        return res.status(400).json({ success: false, error: "Missing email or systemId in request" });
     }
 
     try {
-        const data = await resend.emails.send({
+        // 3. Attempt to send
+        const { data, error } = await resend.emails.send({
             from: 'TechByPrince <onboarding@resend.dev>',
             to: [email],
-            subject: `Welcome to Tech By Prince - Your System ID is Ready!`,
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #0d1b2a; color: white; border-radius: 10px;">
-                    <h1 style="color: #3b82f6;">Welcome to Tech By Prince POS</h1>
-                    <p style="color: #8aa4c4; font-size: 16px;">Hello <strong>${shopName}</strong>,</p>
-                    <p style="color: #8aa4c4;">Your system account has been successfully created. You can now view live sales, stock, and reports from your phone.</p>
-                    
-                    <div style="background: #152743; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6;">
-                        <p style="margin: 0; color: #8aa4c4; font-size: 14px;">Your System ID (Keep this safe):</p>
-                        <h2 style="margin: 5px 0; color: white; letter-spacing: 2px;">${systemId}</h2>
-                    </div>
-
-                    <p style="color: #8aa4c4;">To access your dashboard, click the button below:</p>
-                    
-                    <a href="${dashboardLink}" style="display: inline-block; background: #16a34a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; margin-top: 10px;">
-                        View Live Dashboard
-                    </a>
-
-                    <p style="color: #6a8aaa; font-size: 12px; margin-top: 30px;">If you didn't request this, please ignore this email.</p>
-                </div>
-            `
+            subject: `Welcome to Tech By Prince - System ID: ${systemId}`,
+            html: `<h1>Welcome ${shopName}</h1><p>Your System ID: <b>${systemId}</b></p><a href="${dashboardLink}">Go to Dashboard</a>`
         });
 
-        res.status(200).json({ success: true, data });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: error.message });
+        if (error) {
+            // This catches Resend API errors (like bad domain, unverified email)
+            return res.status(400).json({ success: false, error: error.message, details: error });
+        }
+
+        // SUCCESS!
+        return res.status(200).json({ success: true, data });
+
+    } catch (err) {
+        // This catches code crashes
+        return res.status(500).json({ success: false, error: err.message, stack: err.stack });
     }
-}
+};
