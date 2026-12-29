@@ -1,6 +1,8 @@
 // /api/uninstall-request — cashier's POS calls this to request uninstall
 // POST body: { systemId, pin, machineId, shopName }
-
+console.log('KEY EXISTS:', !!process.env.FIREBASE_PRIVATE_KEY);
+console.log('KEY START:', process.env.FIREBASE_PRIVATE_KEY?.substring(0, 40));
+console.log('EMAIL:', process.env.FIREBASE_CLIENT_EMAIL);
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
