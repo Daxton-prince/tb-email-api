@@ -37,7 +37,7 @@ module.exports = async function handler(req, res) {
             from: 'TechByPrince <onboarding@resend.dev>',
             to: [email],
             subject: `Welcome to Tech By Prince - System ID: ${systemId}`,
-            html: `<h1>Welcome ${shopName}</h1><p>Your System ID: <b>${systemId}</b></p><a href="${dashboardLink}">Go to Dashboard</a>`
+            html: `<h1>Welcome ${shopName}</h1><p>Your System ID: <b>${systemId}</b></p><a href="https://superadminportal-ebon.vercel.app/">Go to Dashboard</a>`
         });
 
         if (error) {
